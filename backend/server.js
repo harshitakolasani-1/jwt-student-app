@@ -8,7 +8,10 @@ require("dotenv").config();
 const app = express();
  
 app.use(cors({
-    origin: "https://jwt-student-app-frontend-steel.vercel.app"
+    origin: [
+        "https://jwt-student-app-frontend-steel.vercel.app",
+        "http://localhost:5173"
+    ]
 }));
 app.use(express.json());
 
@@ -110,28 +113,46 @@ app.get("/api/students", verifyToken, (req, res) => {
 });
  
 // POST /api/students - protected endpoint
+
+// POST /api/students - protected endpoint
 app.post("/api/students", verifyToken, (req, res) => {
     const { name, course } = req.body;
- 
-    if (!name || !course) {
+
+    if (!name || !course || !name.trim() || !course.trim()) {
         return res.status(400).json({
             message: "Name and course are required"
         });
     }
- 
+
+    const cleanName = name.trim();
+    const cleanCourse = course.trim();
+
+    const duplicate = students.some(
+        student =>
+            student.name.toLowerCase() === cleanName.toLowerCase() &&
+            student.course.toLowerCase() === cleanCourse.toLowerCase()
+    );
+
+    if (duplicate) {
+        return res.status(409).json({
+            message: "Duplicate Record! This student with the same name and course already exists."
+        });
+    }
+
     const newStudent = {
         id: Date.now(),
-        name,
-        course
+        name: cleanName,
+        course: cleanCourse
     };
- 
+
     students.push(newStudent);
- 
+
     res.status(201).json({
-        message: "Student added successfully",
+        message: "Student successfully added!",
         student: newStudent
     });
 });
+
  
 // DELETE /api/students/:id - protected endpoint
 app.delete("/api/students/:id", verifyToken, (req, res) => {
